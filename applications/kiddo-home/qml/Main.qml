@@ -63,6 +63,57 @@ Rectangle {
         return progressManager.isActivityCompleted(name, category)
     }
 
+        property int newlyUnlockedThreshold: 0
+        property int badgeAnimationToken: 0
+
+        function announceNewBadge(previousCount, currentCount) {
+            var badges = [
+                {
+                    threshold: 1,
+                    titleId: "Pemula Hebat",
+                    titleEn: "Great Beginner"
+                },
+                {
+                    threshold: 5,
+                    titleId: "Bintang Kecil",
+                    titleEn: "Little Star"
+                },
+                {
+                    threshold: 10,
+                    titleId: "Juara Belajar",
+                    titleEn: "Learning Champion"
+                },
+                {
+                    threshold: 25,
+                    titleId: "Penjelajah Cilik",
+                    titleEn: "Little Explorer"
+                }
+            ]
+
+            for (var i = 0; i < badges.length; i++) {
+                var badge = badges[i]
+
+                if (previousCount < badge.threshold
+                        && currentCount >= badge.threshold) {
+
+                    newlyUnlockedThreshold = badge.threshold
+                    badgeAnimationToken++
+
+                    selectedMessage = tx(
+                        "🎉 Badge Baru Terbuka: " + badge.titleId + "!",
+                        "🎉 New Badge Unlocked: " + badge.titleEn + "!"
+                    )
+
+                    showActivityToast = true
+                    activityToastTimer.restart()
+
+                    return true
+                }
+            }
+
+            return false
+        }
+
     function completeActivity(name, category, xp) {
         return progressManager.completeActivity(name, category, xp)
     }
@@ -1174,6 +1225,8 @@ SequentialAnimation {
                                     anchors.horizontalCenter: parent.horizontalCenter
 
                                     onClicked: {
+                                        var previousCount = root.progressData.completedActivities || 0
+
                                         var success = root.completeActivity(
                                             modelData.name,
                                             root.currentPage,
@@ -1183,13 +1236,22 @@ SequentialAnimation {
                                         if (success) {
                                             root.refreshProgress()
 
-                                            root.selectedMessage = root.tx(
-                                                modelData.name + " selesai! Kamu mendapatkan 20 XP!",
-                                                modelData.name + " completed! You earned 20 XP!"
+                                            var currentCount = root.progressData.completedActivities || 0
+
+                                            var badgeUnlocked = root.announceNewBadge(
+                                                previousCount,
+                                                currentCount
                                             )
 
-                                            root.showActivityToast = true
-                                            activityToastTimer.restart()
+                                            if (!badgeUnlocked) {
+                                                root.selectedMessage = root.tx(
+                                                    modelData.name + " selesai! Kamu mendapatkan 20 XP!",
+                                                    modelData.name + " completed! You earned 20 XP!"
+                                                )
+
+                                                root.showActivityToast = true
+                                                activityToastTimer.restart()
+                                            }
                                         }
                                     }
                                 }
@@ -1395,23 +1457,18 @@ SequentialAnimation {
                                         radius: 28
                                         color: "#FFFFFF"
 
-                                        Text {
+                                        Image {
                                             anchors.centerIn: parent
 
-                                            text: {
-                                                var avatar = root.profileData.avatar || "robot_blue"
+                                            width: 88
+                                            height: 88
 
-                                                if (avatar === "robot_pink")
-                                                    return "👩‍🚀"
-                                                else if (avatar === "robot_green")
-                                                    return "👽"
-                                                else if (avatar === "robot_yellow")
-                                                    return "🧑‍🚀"
-                                                else
-                                                    return "🤖"
-                                            }
+                                            source: "../assets/avatars/"
+                                                + (root.profileData.avatar || "robot_blue")
+                                                + ".png"
 
-                                            font.pixelSize: 65
+                                            fillMode: Image.PreserveAspectFit
+                                            smooth: true
                                         }
                                     }
 
@@ -1540,6 +1597,13 @@ SequentialAnimation {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 4
+
+                                        Text {
+                                            text: root.tx(
+                                                "Aktivitas Selesai",
+                                                "Completed Activities"
+                                            )
+                                            font.pixelSize: 15
                                             font.bold: true
                                             color: "#24477E"
                                         }
@@ -1549,7 +1613,6 @@ SequentialAnimation {
                                                 "Terus kumpulkan pencapaianmu!",
                                                 "Keep collecting your achievements!"
                                             )
-
                                             font.pixelSize: 11
                                             color: "#71839B"
                                         }
@@ -1563,6 +1626,208 @@ SequentialAnimation {
                                         font.pixelSize: 30
                                         font.bold: true
                                         color: "#3987F6"
+                                    }
+                                }
+                            }
+
+                            // BADGE COLLECTION
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                Text {
+                                    text: root.tx("Koleksi Badge", "Badge Collection")
+                                    font.pixelSize: 20
+                                    font.bold: true
+                                    color: "#24477E"
+                                }
+
+                                Text {
+                                    text: root.tx(
+                                        "Kumpulkan badge dengan menyelesaikan aktivitas!",
+                                        "Collect badges by completing activities!"
+                                    )
+                                    font.pixelSize: 12
+                                    color: "#71839B"
+                                }
+
+                                Repeater {
+                                    model: [
+                                        {
+                                            threshold: 1,
+                                            icon: "🌱",
+                                            titleId: "Pemula Hebat",
+                                            titleEn: "Great Beginner",
+                                            descId: "Selesaikan aktivitas pertamamu!",
+                                            descEn: "Complete your first activity!"
+                                        },
+                                        {
+                                            threshold: 5,
+                                            icon: "⭐",
+                                            titleId: "Bintang Kecil",
+                                            titleEn: "Little Star",
+                                            descId: "Selesaikan 5 aktivitas!",
+                                            descEn: "Complete 5 activities!"
+                                        },
+                                        {
+                                            threshold: 10,
+                                            icon: "🏆",
+                                            titleId: "Juara Belajar",
+                                            titleEn: "Learning Champion",
+                                            descId: "Selesaikan 10 aktivitas!",
+                                            descEn: "Complete 10 activities!"
+                                        },
+                                        {
+                                            threshold: 25,
+                                            icon: "🚀",
+                                            titleId: "Penjelajah Cilik",
+                                            titleEn: "Little Explorer",
+                                            descId: "Selesaikan 25 aktivitas!",
+                                            descEn: "Complete 25 activities!"
+                                        }
+                                    ]
+
+                                    delegate: Rectangle {
+                                        required property var modelData
+
+                                        property int completedCount:
+                                            root.progressData.completedActivities || 0
+
+                                        property bool unlocked:
+                                            completedCount >= modelData.threshold
+
+                                        property bool justUnlocked:
+                                            root.newlyUnlockedThreshold === modelData.threshold
+
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 105
+
+                                        radius: 18
+
+                                        color: unlocked ? "#FFF8E8" : "#F4F7FB"
+                                        border.color: unlocked ? "#F5BE43" : "#DCE5F0"
+                                        border.width: 1
+                                        scale: justUnlocked ? 1.06 : 1.0
+
+                                        Behavior on scale {
+                                            NumberAnimation {
+                                            duration: 350
+                                            easing.type: Easing.OutBack
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: 14
+                                            spacing: 14
+
+                                            Rectangle {
+                                                Layout.preferredWidth: 52
+                                                Layout.preferredHeight: 52
+
+                                                radius: 16
+                                                color: unlocked ? "#FFE9A8" : "#E2EAF4"
+
+                                                Text {
+                                                    id: badgeIcon
+
+                                                    anchors.centerIn: parent
+                                                    text: modelData.icon
+                                                    font.pixelSize: 27
+
+                                                    opacity: unlocked ? 1.0 : 0.4
+
+                                                    rotation: justUnlocked ? 360 : 0
+
+                                                    Behavior on rotation {
+                                                        NumberAnimation {
+                                                            duration: 700
+                                                            easing.type: Easing.OutBack
+                                                        }
+                                                    }
+
+                                                    SequentialAnimation {
+                                                        running: justUnlocked
+
+                                                        NumberAnimation {
+                                                            target: badgeIcon
+                                                            property: "scale"
+                                                            from: 0.5
+                                                            to: 1.3
+                                                            duration: 300
+                                                        }
+
+                                                        NumberAnimation {
+                                                            target: badgeIcon
+                                                            property: "scale"
+                                                            to: 1.0
+                                                            duration: 250
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 4
+
+                                                Text {
+                                                    text: root.tx(
+                                                        modelData.titleId,
+                                                        modelData.titleEn
+                                                    )
+
+                                                    font.pixelSize: 15
+                                                    font.bold: true
+                                                    color: "#24477E"
+                                                }
+
+                                                Text {
+                                                    text: root.tx(
+                                                        modelData.descId,
+                                                        modelData.descEn
+                                                    )
+
+                                                    font.pixelSize: 11
+                                                    color: "#71839B"
+                                                }
+
+                                                Rectangle {
+                                                    Layout.fillWidth: true
+                                                    height: 6
+
+                                                    radius: 3
+                                                    color: "#DFE7F1"
+
+                                                    Rectangle {
+                                                        width: parent.width * Math.min(
+                                                            completedCount / modelData.threshold,
+                                                            1
+                                                        )
+
+                                                        height: parent.height
+                                                        radius: 3
+                                                        color: "#F5BE43"
+                                                    }
+                                                }
+
+                                                Text {
+                                                    text: completedCount
+                                                        + " / "
+                                                        + modelData.threshold
+                                                        + " "
+                                                        + root.tx("aktivitas", "activities")
+
+                                                    font.pixelSize: 10
+                                                    color: "#71839B"
+                                                }
+                                            }
+
+                                            Text {
+                                                text: unlocked ? "🏅" : "🔒"
+                                                font.pixelSize: 23
+                                            }
+                                        }
                                     }
                                 }
                             }
