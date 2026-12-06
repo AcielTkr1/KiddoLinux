@@ -41,6 +41,13 @@
             "category": "Coding",
             "description_id": "Menjalankan bahasa pemrograman Python.",
             "description_en": "Run the Python programming language."
+        },
+        {
+            "name": "Kanagram",
+            "command": "kanagram",
+            "category": "Games",
+            "description_id": "Susun huruf menjadi kata berdasarkan petunjuk.",
+            "description_en": "Unscramble letters into a word using the clue."
         }
     ]
 }

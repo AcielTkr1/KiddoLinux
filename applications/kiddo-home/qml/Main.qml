@@ -7,10 +7,11 @@ Rectangle {
     id: root
     
     property string language: savedLanguage
+    property string appearance: savedAppearance
 
     width: 1366
     height: 850
-    color: "#EAF4FF"
+    color: appearance === "warm" ? "#FFF4E5" : "#EAF4FF"
 
     property string currentPage: "Home"
     property string pendingPage: ""
@@ -52,11 +53,13 @@ Rectangle {
     property var profileData: ({})
     property var progressData: ({})
     property var activityHistory: []
+    property int dailyActivityCount: 0
 
     function refreshProgress() {
         profileData = progressManager.getProfile()
         progressData = progressManager.getProgress()
         activityHistory = progressManager.getActivityHistory()
+        dailyActivityCount = progressManager.getTodayActivityCount()
     }
 
     function isActivityCompleted(name, category) {
@@ -157,38 +160,21 @@ Rectangle {
 
     switch (currentPage) {
     case "Games":
-        var games = [
-            {
-                name: root.tx("Teka-teki", "Puzzle"),
-                icon: "🧩",
-                description: root.tx(
-                    "Asah kemampuan berpikir",
-                    "Sharpen your thinking skills"
-                )
-            },
-            {
-                name: root.tx("Permainan Ingatan", "Memory Game") ,
-                icon: "🧠",
-                description: root.tx(
-                    "Latih daya ingat",
-                    "Train your memory"
-                )
-            },
-            {
-                name: root.tx("Tantangan Matematika", "Math Challenge"),
-                icon: "➗",
-                description: root.tx(
-                    "Tantangan matematika",
-                    "Math challenge"
-                )
-            }
-        ]
-
+        var games = appLauncher.applicationsForCategory("Games")
         var gameKeyword = root.searchText.toLowerCase()
-
         return games.filter(function(item) {
+            var description = root.language === "en"
+                ? item.description_en : item.description_id
             return item.name.toLowerCase().includes(gameKeyword)
-                || item.description.toLowerCase().includes(gameKeyword)
+                || description.toLowerCase().includes(gameKeyword)
+        }).map(function(item) {
+            return {
+                name: item.name,
+                icon: item.icon,
+                description: root.language === "en"
+                    ? item.description_en : item.description_id,
+                available: item.available
+            }
         })
 
 
@@ -262,11 +248,6 @@ Rectangle {
                 name: "Language",
                 icon: "🌐",
                 description: root.tx("Bahasa Indonesia / English", "Indonesian / English")
-            },
-            {
-                name: "Sound",
-                icon: "🔊",
-                description: root.tx("Pengaturan suara", "Sound settings")
             },
             {
                 name: "Appearance",
@@ -1013,6 +994,60 @@ SequentialAnimation {
                 }
             }
 
+            // DAILY MISSION SUMMARY
+            Rectangle {
+                visible: root.currentPage === "Home"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 96
+                radius: 20
+                color: "white"
+                border.color: "#DCEBFF"
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 14
+
+                    Text {
+                        text: "🎯"
+                        font.pixelSize: 34
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 5
+
+                        Text {
+                            text: root.tx("Misi Harian: Selesaikan 3 aktivitas", "Daily Mission: Complete 3 activities")
+                            color: "#24477E"
+                            font.pixelSize: 15
+                            font.bold: true
+                        }
+
+                        ProgressBar {
+                            Layout.fillWidth: true
+                            from: 0
+                            to: 3
+                            value: Math.min(root.dailyActivityCount, 3)
+                        }
+
+                        Text {
+                            text: root.dailyActivityCount >= 3
+                                ? root.tx("Misi hari ini selesai! Hebat!", "Today's mission completed! Great job!")
+                                : root.dailyActivityCount + "/3 " + root.tx("aktivitas selesai hari ini", "activities completed today")
+                            color: root.dailyActivityCount >= 3 ? "#35A879" : "#71839B"
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    Text {
+                        text: root.dailyActivityCount >= 3 ? "🏆" : "⭐"
+                        font.pixelSize: 28
+                    }
+                }
+            }
+
             // CATEGORY CONTENT CONTAINER
             Item {
                 id: categoryContent
@@ -1148,6 +1183,10 @@ SequentialAnimation {
                                 if (root.currentPage === "Settings") {
                                     root.selectedSetting = modelData.name
                                     settingsDialog.open()
+                                } else if (root.currentPage === "Library") {
+                                    root.selectedMessage = modelData.description
+                                    root.showActivityToast = true
+                                    activityToastTimer.restart()
                                 } else {
                                     appLauncher.launch(modelData.name)
                                 }
@@ -2335,8 +2374,6 @@ SequentialAnimation {
                         switch (root.selectedSetting) {
                         case "Language":
                             return root.tx("🌐 Bahasa", "🌐 Language")
-                        case "Sound":
-                            return root.tx("🔊 Suara", "🔊 Sound")
                         case "Appearance":
                             return root.tx("🎨 Tampilan", "🎨 Appearance")
                         case "About":
@@ -2362,12 +2399,6 @@ SequentialAnimation {
                                 return root.tx(
                                     "Pilih bahasa yang ingin digunakan.",
                                     "Choose your preferred language."
-                                )
-
-                            case "Sound":
-                                return root.tx(
-                                    "Atur efek suara dalam aplikasi.",
-                                    "Configure sound effects in the application."
                                 )
 
                             case "Appearance":
@@ -2429,6 +2460,41 @@ SequentialAnimation {
                                 root.selectedMessage = root.tx(
                                     "Bahasa berhasil diubah ke Inggris!",
                                     "Language changed to English!"
+                                )
+                            }
+                        }
+                    }
+
+                    // APPEARANCE SELECTION
+                    Row {
+                        visible: root.selectedSetting === "Appearance"
+                        width: parent.width
+                        spacing: 12
+
+                        Button {
+                            text: root.tx("🔵 Biru Ceria", "🔵 Playful Blue")
+                            width: 200
+                            height: 45
+                            onClicked: {
+                                root.appearance = "blue"
+                                settingsManager.saveAppearance("blue")
+                                root.selectedMessage = root.tx(
+                                    "Tampilan biru diterapkan.",
+                                    "Blue appearance applied."
+                                )
+                            }
+                        }
+
+                        Button {
+                            text: root.tx("🟠 Hangat", "🟠 Warm")
+                            width: 200
+                            height: 45
+                            onClicked: {
+                                root.appearance = "warm"
+                                settingsManager.saveAppearance("warm")
+                                root.selectedMessage = root.tx(
+                                    "Tampilan hangat diterapkan.",
+                                    "Warm appearance applied."
                                 )
                             }
                         }

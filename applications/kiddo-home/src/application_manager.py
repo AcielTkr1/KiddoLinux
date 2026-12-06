@@ -2,6 +2,8 @@ import json
 import shlex
 import shutil
 import subprocess
+import sys
+import importlib.util
 
 from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot
@@ -34,15 +36,17 @@ class ApplicationManager(QObject):
             self.application_data = data["applications"]
 
             for application in self.application_data:
-                self.applications[application["name"]] = (
-                    application["command"]
-                )
+                command = application["command"]
+                if command == "kanagram":
+                    game_file = Path(__file__).resolve().parent / "kanagram.py"
+                    command = f"{shlex.quote(sys.executable)} {shlex.quote(str(game_file))}"
+                self.applications[application["name"]] = command
 
             print(
                 f"{len(self.applications)} aplikasi berhasil dimuat."
             )
 
-        except (FileNotFoundError, json.JSONDecodeError, KeyError) as error:
+        except (FileNotFoundError, json.JSONDecodeError, KeyError, TypeError) as error:
             print(f"Gagal membaca daftar aplikasi: {error}")
 
     @Slot(str, result="QVariantList")
@@ -54,7 +58,8 @@ class ApplicationManager(QObject):
             "Tux Math": "🔢",
             "Tux Typing": "⌨️",
             "Thonny": "🐍",
-            "Python": "💻"
+            "Python": "💻",
+            "Kanagram": "🔤"
         }
 
         result = []
@@ -64,12 +69,15 @@ class ApplicationManager(QObject):
             if application["category"] != category:
                 continue
 
-            command = shlex.split(application["command"])
+            resolved_command = self.applications.get(application["name"], "")
+            command = shlex.split(resolved_command)
 
             available = (
                 bool(command)
                 and shutil.which(command[0]) is not None
             )
+            if application["name"] == "Kanagram":
+                available = available and importlib.util.find_spec("tkinter") is not None
 
             description_id = application["description_id"]
             description_en = application["description_en"]
@@ -98,6 +106,13 @@ class ApplicationManager(QObject):
             return
 
         try:
+            if name == "Kanagram" and importlib.util.find_spec("tkinter") is None:
+                self.messageChanged.emit(
+                    "Kanagram membutuhkan modul Tkinter. Pasang paket python3-tk.",
+                    "Kanagram requires Tkinter. Install the python3-tk package."
+                )
+                return
+
             command_parts = shlex.split(command)
 
             if not command_parts:

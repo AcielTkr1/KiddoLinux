@@ -147,21 +147,21 @@ class ProgressManager(QObject):
 
     @Slot(result="QVariantMap")
     def getProgress(self):
+        profile = self.getProfile()
+        experience = int(profile.get("experience", 0) or 0)
+        current_level_xp = experience % 100
 
-            profile = self.getProfile()
-
-            experience = profile.get("experience", 0)
-
-            return {
-            "level": profile.get("level", 1),
+        return {
+            "level": int(profile.get("level", 1) or 1),
             "experience": experience,
-            "completedActivities": profile.get(
-                "completed_activities", 0
+            "completedActivities": int(
+                profile.get("completed_activities", 0) or 0
             ),
-            "currentLevelXP": experience % 100,
+            "currentLevelXP": current_level_xp,
             "nextLevelXP": 100,
-            "progressPercent": experience % 100
+            "progressPercent": current_level_xp
         }
+
     @Slot(str, str, int, result=bool)
     def completeActivity(self, name, category, experience):
 
@@ -184,13 +184,15 @@ class ProgressManager(QObject):
 
             profile_id, current_experience = profile
 
-            # Periksa apakah aktivitas sudah pernah diselesaikan
+            # Aktivitas dapat diulang pada hari berikutnya, tetapi hanya
+            # satu kali per nama aktivitas/kategori dalam satu hari lokal.
             existing_activity = connection.execute("""
                 SELECT id
                 FROM activities
                 WHERE profile_id = ?
-                AND activity_name = ?
-                AND category = ?
+                  AND activity_name = ?
+                  AND category = ?
+                  AND date(completed_at, 'localtime') = date('now', 'localtime')
                 LIMIT 1
             """, (
                 profile_id,
@@ -258,8 +260,9 @@ class ProgressManager(QObject):
                 SELECT id
                 FROM activities
                 WHERE profile_id = ?
-                AND activity_name = ?
-                AND category = ?
+                  AND activity_name = ?
+                  AND category = ?
+                  AND date(completed_at, 'localtime') = date('now', 'localtime')
                 LIMIT 1
             """, (
                 profile_id,
@@ -268,6 +271,23 @@ class ProgressManager(QObject):
             )).fetchone()
 
             return activity is not None
+
+    @Slot(result=int)
+    def getTodayActivityCount(self):
+        with self.connectDatabase() as connection:
+            profile = connection.execute("""
+                SELECT id FROM profiles LIMIT 1
+            """).fetchone()
+            if profile is None:
+                return 0
+
+            count = connection.execute("""
+                SELECT COUNT(*)
+                FROM activities
+                WHERE profile_id = ?
+                  AND date(completed_at, 'localtime') = date('now', 'localtime')
+            """, (profile[0],)).fetchone()[0]
+            return int(count or 0)
 
     @Slot(result="QVariantList")
     def getActivityHistory(self):

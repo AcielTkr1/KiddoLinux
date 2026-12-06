@@ -20,7 +20,16 @@ class SettingsManager(QObject):
 
     @Slot(str)
     def saveLanguage(self, language):
+        if language not in ("id", "en"):
+            return
         self.settings.setValue("language", language)
+        self.settings.sync()
+
+    @Slot(str)
+    def saveAppearance(self, appearance):
+        if appearance not in ("blue", "warm"):
+            return
+        self.settings.setValue("appearance", appearance)
         self.settings.sync()
 
 
@@ -39,6 +48,7 @@ settings = QSettings()
 
 # BAHASA TERAKHIR
 saved_language = settings.value("language", "id")
+saved_appearance = settings.value("appearance", "blue")
 
 settings_manager = SettingsManager(settings)
 
@@ -50,6 +60,7 @@ view.setResizeMode(QQuickView.ResizeMode.SizeRootObjectToView)
 view.rootContext().setContextProperty("appLauncher", launcher)
 view.rootContext().setContextProperty("progressManager", progress_manager)
 view.rootContext().setContextProperty("savedLanguage", saved_language)
+view.rootContext().setContextProperty("savedAppearance", saved_appearance)
 view.rootContext().setContextProperty("settingsManager", settings_manager)
 print("ProgressManager Python:", progress_manager)
 print("ProgressManager QML Context:", view.rootContext().contextProperty("progressManager"))

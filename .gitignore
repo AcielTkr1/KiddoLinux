@@ -22,3 +22,7 @@ venv/
 *.tmp
 *.bak
 *~
+
+# Kiddo Home local database and backups
+applications/kiddo-home/data/*.db
+applications/kiddo-home-backup/

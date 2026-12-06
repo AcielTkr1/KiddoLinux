@@ -1,0 +1,19 @@
+KIDDO HOME - UPDATE
+
+Perubahan pada paket ini:
+1. Kanagram didaftarkan sebagai permainan dan dihubungkan ke halaman Games.
+2. Ketersediaan Kanagram memeriksa interpreter Python dan modul Tkinter.
+3. Aktivitas yang sama dapat diselesaikan kembali pada hari berikutnya; duplikasi pada hari yang sama tetap dicegah.
+4. Ringkasan Misi Harian ditambahkan ke Beranda: target 3 aktivitas per hari.
+5. Pengaturan Appearance kini memiliki tema Biru Ceria dan Hangat, serta tersimpan melalui QSettings.
+6. Kartu Library menampilkan deskripsi informatif, bukan mencoba menjalankan aplikasi yang tidak terdaftar.
+7. Pengaturan Sound yang belum memiliki implementasi audio dihapus agar tidak menjadi kontrol palsu.
+
+Catatan pengujian:
+- Berkas Python lolos pemeriksaan sintaks.
+- applications.json lolos validasi JSON.
+- Smoke test ProgressManager dan registrasi Kanagram berhasil.
+- QML telah diperiksa keseimbangan delimiter, tetapi runtime QML belum dapat diuji di lingkungan build ini karena PySide6/Qt runtime tidak tersedia.
+- Jalankan dan uji aplikasi di Ubuntu target sebelum dijadikan ISO rilis.
+
+Parental Control dan integrasi sistem Ubuntu tidak disertakan sesuai keputusan proyek.
